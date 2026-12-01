@@ -1,18 +1,12 @@
 pipeline {
     agent any
     options {
-        skipDefaultCheckout()
         disableConcurrentBuilds()
     }
-    environment {
-        REPO_URL = 'https://github.com/Sadatali9/django-todo-cicd.git'
-        BRANCH   = "${env.BRANCH_NAME ?: 'develop'}"
-    }
     stages {
-        // Task 1: Code Checkout Stage
         stage('Code Checkout') {
             steps {
-                git branch: env.BRANCH, url: env.REPO_URL
+                checkout scm
                 script {
                     env.CURRENT_BRANCH = sh(
                         script: 'git rev-parse --abbrev-ref HEAD',
@@ -28,20 +22,16 @@ pipeline {
                 '''
             }
         }
-
         stage('Build') {
             steps {
                 sh 'docker build -t todo .'
             }
         }
-
-        // Task 5: Conditional Deploy (only on develop branch)
         stage('Deploy') {
             when {
                 expression { env.CURRENT_BRANCH == 'develop' }
             }
             steps {
-                // Task 3: Multiple Containers
                 sh 'docker rm -f todo_container1 todo_container2 || true'
                 sh 'docker run -d -p 8000:8000 --name todo_container1 todo'
                 sh 'docker run -d -p 8001:8000 --name todo_container2 todo'
@@ -63,7 +53,6 @@ pipeline {
             }
         }
     }
-    // Task 2: Post-build Handling
     post {
         success {
             echo 'Pipeline executed successfully!'
